@@ -1,5 +1,5 @@
 {
-  "name": "@t4sty/create-cecile-module",
+  "name": "create-cecile-module",
   "version": "0.1.0",
   "description": "Creates a Cécile module: bun create cecile-module <folder>",
   "keywords": ["cecile", "cecile-module", "audioworklet", "template", "create"],
