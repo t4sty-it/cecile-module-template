@@ -3,10 +3,12 @@
 // copies template/ into <folder> as a new module named after it, installs
 // and makes the first commit.
 //
-// A folder `cecile-foo-bar` (or `foo-bar`) makes the package
-// `@t4sty/cecile-foo-bar`, the processor `foo-bar` and the repository
-// github.com/t4sty-it/cecile-foo-bar. CECILE_SCOPE and CECILE_GITHUB change
-// the scope and the GitHub owner.
+// A folder `cecile-foo-bar` (or `foo-bar`) with the scope `@alice` and the
+// GitHub account `alice` makes the package `@alice/cecile-foo-bar`, the
+// processor `foo-bar` and the repository github.com/alice/cecile-foo-bar.
+// The scope and the account come from --scope/--github, else CECILE_SCOPE/
+// CECILE_GITHUB, else it asks; empty means none (an unscoped package, no
+// `repository`).
 import { $ } from 'bun'
 import { cp, readdir, rename } from 'node:fs/promises'
 import { basename, join, relative, resolve } from 'node:path'
@@ -16,35 +18,64 @@ const TEMPLATE = 'module-template'
 const TEMPLATE_SCOPE = '@t4sty'
 const TEMPLATE_OWNER = 't4sty-it'
 
+const USAGE = `usage: bun create cecile-module <folder> [--scope=@me] [--github=me] [--no-install] [--no-git]
+  e.g. bun create cecile-module cecile-clock-divider --scope=@alice --github=alice
+  --scope and --github (or CECILE_SCOPE and CECILE_GITHUB) are asked for when missing;
+  an empty one means none: an unscoped package, no repository`
+
 const args = process.argv.slice(2)
-const flags = new Set(args.filter(a => a.startsWith('--')))
+const flags = new Set(args.filter(a => a.startsWith('--') && !a.includes('=')))
+const options = Object.fromEntries(args.filter(a => a.startsWith('--') && a.includes('='))
+  .map(a => [a.slice(2, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]))
 const target = args.find(a => !a.startsWith('--'))
 
 if (!target || flags.has('--help')) {
-  console.log('usage: bun create cecile-module <folder> [--no-install] [--no-git]\n' +
-    '  e.g. bun create cecile-module cecile-clock-divider')
+  console.log(USAGE)
   process.exit(target ? 0 : 1)
 }
-
-const scope = process.env.CECILE_SCOPE ?? TEMPLATE_SCOPE
-const owner = process.env.CECILE_GITHUB ?? TEMPLATE_OWNER
-const dest = resolve(target)
-const short = basename(dest).toLowerCase().replace(/^cecile-/, '')
-const repo = `cecile-${short}`
-const pkg = `${scope}/${repo}`
 
 function fail(message: string): never {
   console.error(message)
   process.exit(1)
 }
 
+const dest = resolve(target)
+const short = basename(dest).toLowerCase().replace(/^cecile-/, '')
+const repo = `cecile-${short}`
+
 // the processor name is also the default #import alias: keep it simple
 if (!/^[a-z][a-z0-9-]*$/.test(short) || short == TEMPLATE)
   fail(`"${basename(dest)}" isn't a usable module name: use lowercase letters, digits and dashes, e.g. cecile-clock-divider`)
-if (!/^@[a-z0-9][a-z0-9._-]*$/.test(scope))
-  fail(`CECILE_SCOPE "${scope}" isn't an npm scope, e.g. @me`)
 if ((await readdir(dest).catch(() => [])).length > 0)
   fail(`${dest} already exists and isn't empty`)
+
+// stdin's lines; not prompt(), which returns null for an empty answer as for
+// a closed stdin, and an empty answer means none here
+const lines = console[Symbol.asyncIterator]()
+
+// from the flag, else the environment, else the user
+async function setting(flag: string, env: string, question: string): Promise<string> {
+  const given = options[flag] ?? process.env[env]
+  if (given !== undefined) return given.trim()
+  process.stdout.write(`${question}: `)
+  const answer = await lines.next()
+  if (answer.done) fail(`\nno answer to "${question}": pass --${flag}=… (or ${env}=…)\n\n${USAGE}`)
+  return String(answer.value).trim()
+}
+
+const scopeName = await setting('scope', 'CECILE_SCOPE', 'npm scope, e.g. @alice (empty for none)')
+const scope = scopeName && !scopeName.startsWith('@') ? `@${scopeName}` : scopeName
+if (scope && !/^@[a-z0-9][a-z0-9._-]*$/.test(scope))
+  fail(`"${scope}" isn't an npm scope, e.g. @alice`)
+
+const owner = await setting('github', 'CECILE_GITHUB', 'GitHub account, e.g. alice (empty for none)')
+if (owner && !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(owner))
+  fail(`"${owner}" isn't a GitHub account name`)
+
+// done asking: an open stdin would keep the process alive once it's done
+await lines.return?.()
+
+const pkg = scope ? `${scope}/${repo}` : repo
 
 const template = join(import.meta.dir, 'template')
 await cp(template, dest, {
@@ -63,7 +94,10 @@ const renamed = (text: string) => text
 
 for (const path of ['package.json', 'README.md', 'src/processor.ts']) {
   const file = Bun.file(join(dest, path))
-  await Bun.write(file, renamed(await file.text()))
+  let text = renamed(await file.text())
+  // no account, no repository: the Libraries page then shows no stars
+  if (path == 'package.json' && !owner) text = text.replace(/\n  "repository": \{[^}]*\},/, '')
+  await Bun.write(file, text)
 }
 
 const where = relative(process.cwd(), dest) || '.'

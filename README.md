@@ -9,11 +9,19 @@ bun create cecile-module cecile-foo-bar
 
 (or `bunx create-cecile-module cecile-foo-bar`, `npm init cecile-module cecile-foo-bar`)
 
-The folder name is the module name: `cecile-foo-bar` (or `foo-bar`) makes the package
-`@t4sty/cecile-foo-bar`, the processor `foo-bar` (also the alias `bun run dev` prints for
-`#import`), and the repository `github.com/t4sty-it/cecile-foo-bar`. `CECILE_SCOPE=@me`
-and `CECILE_GITHUB=me` change the scope and the GitHub owner. It then installs and makes
-the first commit; `--no-install` and `--no-git` skip those.
+It asks for your npm scope and GitHub account. Pass them as `--scope=@alice --github=alice`
+(or `CECILE_SCOPE` and `CECILE_GITHUB`) to skip the questions; it can only ask from a
+terminal, so give them that way in a script. Leave either one empty for none: an unscoped
+package, or no `repository`.
+
+The folder name is the module name. With `cecile-foo-bar` (or `foo-bar`), scope `@alice`
+and account `alice`:
+
+- the package is `@alice/cecile-foo-bar`;
+- the processor is `foo-bar`, which is also the alias `bun run dev` prints for `#import`;
+- the repository is `github.com/alice/cecile-foo-bar`.
+
+It then installs and makes the first commit; `--no-install` and `--no-git` skip those.
 
 The new module is a working example, `scale` (`input * amount + offset`). To make it
 yours:
