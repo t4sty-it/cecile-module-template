@@ -29,7 +29,8 @@ test('creates a module named after its folder, that builds and passes its tests'
   const files = await readdir(dir, { recursive: true })
   expect(files).toContain('.gitignore')
   expect(files).not.toContain('_gitignore')
-  expect(files).toContain('.github/workflows/publish.yml')
+  // no CI: a workflow would run on the author's repository without them asking
+  expect(files.some(f => f.startsWith('.github'))).toBe(false)
   for (const file of files.filter(f => !f.startsWith('node_modules') && !f.endsWith('bun.lock'))) {
     const path = join(dir, file)
     if ((await Bun.file(path).exists())) expect(await Bun.file(path).text()).not.toContain('module-template')

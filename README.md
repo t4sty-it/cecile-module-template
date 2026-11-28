@@ -1,8 +1,7 @@
 # create-cecile-module
 
 Creates a Cécile module: an AudioWorklet processor built with Bun, with a dev server that
-serves it to Cécile on localhost, tests that run the built bundle the way Cécile does, and
-npm publishing from GitHub Actions.
+serves it to Cécile on localhost, and tests that run the built bundle the way Cécile does.
 
 ```
 bun create cecile-module cecile-foo-bar
@@ -26,9 +25,10 @@ yours:
    the module's own tests at the end of `src/processor.test.ts` (the generic ones above
    them read the manifest and work as they are).
 4. Rewrite `README.md`: what the module does, an example patch, its inlets and outlets.
-5. Create the GitHub repository, set up npm trusted publishing for the package with
-   `publish.yml` as the workflow, then publish by pushing a `v*` tag that matches the
-   `version` in `package.json`.
+5. Publish with `npm publish`, which typechecks, tests and builds first.
+
+The new module comes with no CI: a GitHub Actions workflow runs on the repository it's
+pushed to, so adding one is left to the module's author.
 
 ## Working on the template
 
@@ -47,6 +47,6 @@ bun run test        # creates a module in a temp folder, then typechecks and tes
 To try the template's code in place: `cd template && bun install && bun test` (or
 `bun run dev`).
 
-Publishing works as it does for the modules: push a tag `v<version>` matching
-`package.json`, and `.github/workflows/publish.yml` publishes `create-cecile-module`
-through npm trusted publishing.
+To publish `create-cecile-module`, push a tag `v<version>` matching `package.json`:
+`.github/workflows/publish.yml` publishes it through npm trusted publishing. That workflow
+belongs to this repository only; `template/` has none.

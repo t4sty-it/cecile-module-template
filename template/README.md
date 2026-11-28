@@ -36,7 +36,6 @@ loads the local build; run the import again after a change to reload it. If 5174
 e.g. by another module's dev server, it picks the next free port and prints the `#import`
 to use (`PORT=…` forces one).
 
-Publishing runs on GitHub Actions: push a tag `v<version>` matching `package.json`, and
-`.github/workflows/publish.yml` typechecks, tests, builds and publishes to npm through
-trusted publishing. `dist/` isn't committed: Cécile fetches modules from npm (through
-jsDelivr or unpkg), and `prepublishOnly` builds it into the package.
+To publish, `npm publish`: `prepublishOnly` typechecks, tests and builds first. `dist/`
+isn't committed: Cécile fetches modules from npm (through jsDelivr or unpkg), and
+`prepublishOnly` builds it into the package.
