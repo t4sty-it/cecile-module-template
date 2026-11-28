@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tgz
+# the template is installed in place only to work on it
+template/bun.lock
