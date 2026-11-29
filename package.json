@@ -1,8 +1,14 @@
 {
   "name": "create-cecile-module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Creates a Cécile module: bun create cecile-module <folder>",
-  "keywords": ["cecile", "cecile-module", "audioworklet", "template", "create"],
+  "keywords": [
+    "cecile",
+    "cecile-module",
+    "audioworklet",
+    "template",
+    "create"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/t4sty-it/cecile-module-template.git"
@@ -14,7 +20,10 @@
   "bin": {
     "create-cecile-module": "create.ts"
   },
-  "files": ["create.ts", "template"],
+  "files": [
+    "create.ts",
+    "template"
+  ],
   "scripts": {
     "test": "bun test ./create.test.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p template",
